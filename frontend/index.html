@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ProspectIQ — Company Research Agent</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #21262d;
+    --border: #30363d; --accent: #58a6ff; --accent2: #3fb950;
+    --danger: #f85149; --warning: #e3b341;
+    --text: #e6edf3; --text2: #8b949e; --radius: 10px;
+    --font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; line-height: 1.6; }
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 18px 32px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 22px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .logo span { color: var(--text2); font-weight: 400; }
+  .header-sub { color: var(--text2); font-size: 13px; margin-left: auto; }
+  .main { max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; margin-bottom: 24px; }
+  .card-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .card-title .badge { background: var(--accent); color: #000; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 200px; }
+  label { font-size: 13px; color: var(--text2); font-weight: 500; }
+  input[type="text"], input[type="url"] { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: 14px; font-family: var(--font); outline: none; transition: border-color .2s; width: 100%; }
+  input:focus { border-color: var(--accent); }
+  .btn { border: none; border-radius: 8px; cursor: pointer; font-family: var(--font); font-size: 14px; font-weight: 600; padding: 10px 22px; transition: all .2s; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #79c0ff; }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .spinner { width: 16px; height: 16px; border: 2px solid rgba(0,0,0,.3); border-top-color: #000; border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+  .spinner.active { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-bar { font-size: 13px; color: var(--text2); background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-top: 16px; display: none; align-items: center; gap: 10px; }
+  .status-bar.visible { display: flex; }
+  .status-bar .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--warning); animation: pulse 1.2s infinite; }
+  .status-bar.done .dot { background: var(--accent2); animation: none; }
+  .status-bar.error .dot { background: var(--danger); animation: none; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .profile-card { background: var(--bg); border: 1px solid var(--accent); border-radius: var(--radius); padding: 24px; margin-top: 20px; display: none; }
+  .profile-card.visible { display: block; }
+  .profile-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+  .profile-name { font-size: 20px; font-weight: 700; }
+  .profile-company { font-size: 14px; color: var(--text2); margin-top: 2px; }
+  .profile-tag { background: var(--surface2); border: 1px solid var(--accent); color: var(--accent); font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+  .profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .profile-field { display: flex; flex-direction: column; gap: 4px; }
+  .field-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--text2); }
+  .field-value { font-size: 14px; color: var(--text); }
+  .mail-list { display: flex; flex-direction: column; gap: 3px; }
+  .mail-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; font-size: 13px; color: var(--accent); width: fit-content; }
+  .outreach-box { background: var(--surface2); border-left: 3px solid var(--accent2); border-radius: 0 8px 8px 0; padding: 14px 16px; font-size: 14px; color: var(--text); margin-top: 4px; line-height: 1.7; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 700px; }
+  th { text-align: left; padding: 10px 14px; background: var(--surface2); color: var(--text2); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: var(--surface2); }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 1px 7px; font-size: 11px; color: var(--text2); }
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--text2); }
+  .count-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 2px 10px; font-size: 12px; color: var(--text2); margin-left: 8px; }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="logo">ProspectIQ <span>Research Agent</span></div>
+  <div class="header-sub">Powered by Gemini AI · B2B Company Enrichment</div>
+</header>
+<main class="main">
+  <section class="card">
+    <div class="card-title">
+      🔍 Enrich Company <span class="badge">NEW</span>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="max-width:240px">
+        <label for="websiteLabel">Website Name / Label</label>
+        <input type="text" id="websiteLabel" placeholder="e.g. Acme Corp" />
+      </div>
+      <div class="form-group">
+        <label for="urlInput">Company URL</label>
+        <input type="url" id="urlInput" placeholder="https://example.com" />
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="enrichBtn" onclick="runEnrich()">
+        <span id="enrichBtnText">⚡ Enrich</span>
+        <div class="spinner" id="enrichSpinner"></div>
+      </button>
+      <span id="enrichTimer" style="font-size:12px;color:var(--text2)"></span>
+    </div>
+    <div class="status-bar" id="statusBar">
+      <div class="dot"></div>
+      <span id="statusMsg">Scraping pages…</span>
+    </div>
+    <div class="profile-card" id="profileCard"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      📊 All Results <span class="count-badge" id="countBadge">0</span>
+    </div>
+    <button class="btn btn-secondary" onclick="loadResults()">
+      🔄 Show All Results
+    </button>
+    <div id="resultsContainer" style="margin-top:20px"></div>
+  </section>
+</main>
+
+<script>
+  const API_BASE = '';
+  let enrichTimer = null, startTime = null;
+
+  function setStatus(msg, state='loading') {
+    const bar = document.getElementById('statusBar');
+    bar.classList.add('visible');
+    bar.classList.remove('done','error');
+    if (state !== 'loading') bar.classList.add(state);
+    document.getElementById('statusMsg').textContent = msg;
+  }
+
+  function startTimer() {
+    startTime = Date.now();
+    enrichTimer = setInterval(() => {
+      const s = ((Date.now()-startTime)/1000).toFixed(1);
+      document.getElementById('enrichTimer').textContent = s + 's elapsed';
+      const sec = parseFloat(s);
+      if (sec < 4) setStatus('🔍 Discovering site structure and sitemaps…');
+      else if (sec < 10) setStatus('📄 Scraping relevant pages (About, Contact, Services)…');
+      else if (sec < 18) setStatus('🧹 Cleaning HTML and removing boilerplate…');
+      else if (sec < 25) setStatus('🤖 Gemini AI analysing content and extracting profile…');
+      else setStatus('⏳ Finalising and structuring your data…');
+    }, 800);
+  }
+
+  function stopTimer() {
+    clearInterval(enrichTimer);
+    const s = ((Date.now()-startTime)/1000).toFixed(1);
+    document.getElementById('enrichTimer').textContent = 'Completed in ' + s + 's';
+  }
+
+  async function runEnrich() {
+    const url = document.getElementById('urlInput').value.trim();
+    const label = document.getElementById('websiteLabel').value.trim();
+    if (!url) { alert('Please enter a URL.'); return; }
+    if (!url.startsWith('http')) { alert('URL must start with http:// or https://'); return; }
+
+    const btn = document.getElementById('enrichBtn');
+    document.getElementById('enrichBtnText').textContent = 'Processing…';
+    document.getElementById('enrichSpinner').classList.add('active');
+    btn.disabled = true;
+    document.getElementById('profileCard').classList.remove('visible');
+    startTimer();
+
+    try {
+      const res = await fetch('/enrich', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url, website_name: label}),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({detail: res.statusText}));
+        throw new Error(err.detail || 'Server error');
+      }
+      const data = await res.json();
+      stopTimer();
+      setStatus('✅ Enrichment complete!', 'done');
+      renderProfile(data);
+    } catch(err) {
+      stopTimer();
+      setStatus('❌ ' + err.message, 'error');
+    } finally {
+      document.getElementById('enrichBtnText').textContent = '⚡ Enrich';
+      document.getElementById('enrichSpinner').classList.remove('active');
+      btn.disabled = false;
+    }
+  }
+
+  function renderProfile(d) {
+    const emails = Array.isArray(d.mail) ? d.mail : [];
+    const mailHtml = emails.length
+      ? '<div class="mail-list">'+emails.map(e=>'<span class="mail-pill">✉ '+esc(e)+'</span>').join('')+'</div>'
+      : '<span style="color:var(--text2)">N/A</span>';
+    document.getElementById('profileCard').innerHTML = `
+      <div class="profile-header">
+        <div>
+          <div class="profile-name">${esc(d.website_name||d.company_name||'Unknown')}</div>
+          <div class="profile-company">${esc(d.company_name||'')}</div>
+        </div>
+        <span class="profile-tag">✓ Enriched</span>
+      </div>
+      <div class="profile-grid">
+        <div class="profile-field"><div class="field-label">📍 Address</div><div class="field-value">${esc(d.address||'N/A')}</div></div>
+        <div class="profile-field"><div class="field-label">📞 Phone</div><div class="field-value">${esc(d.mobile_number||'N/A')}</div></div>
+        <div class="profile-field"><div class="field-label">✉ Email(s)</div><div class="field-value">${mailHtml}</div></div>
+        <div class="profile-field"><div class="field-label">🎯 Core Service</div><div class="field-value">${esc(d.core_service||'N/A')}</div></div>
+        <div class="profile-field"><div class="field-label">👥 Target Customer</div><div class="field-value">${esc(d.target_customer||'N/A')}</div></div>
+        <div class="profile-field"><div class="field-label">⚡ Pain Point</div><div class="field-value">${esc(d.probable_pain_point||'N/A')}</div></div>
+      </div>
+      <div class="profile-field"><div class="field-label">💬 Outreach Opener</div><div class="outreach-box">${esc(d.outreach_opener||'N/A')}</div></div>
+    `;
+    document.getElementById('profileCard').classList.add('visible');
+    document.getElementById('profileCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+
+  async function loadResults() {
+    try {
+      const res = await fetch('/results');
+      const data = await res.json();
+      document.getElementById('countBadge').textContent = data.length;
+      renderTable(data);
+    } catch(err) {
+      document.getElementById('resultsContainer').innerHTML = '<p style="color:var(--danger)">Failed: '+err.message+'</p>';
+    }
+  }
+
+  function renderTable(results) {
+    const container = document.getElementById('resultsContainer');
+    if (!results.length) {
+      container.innerHTML = '<div class="empty-state"><p>No enriched companies yet. Use Enrich above to get started.</p></div>';
+      return;
+    }
+    const rows = results.map(d => {
+      const emails = Array.isArray(d.mail) ? d.mail : [];
+      const mailHtml = emails.length
+        ? '<div class="tag-list">'+emails.map(e=>'<span class="tag">✉ '+esc(e)+'</span>').join('')+'</div>'
+        : '—';
+      return `<tr>
+        <td><strong>${esc(d.website_name||d.company_name||'—')}</strong><br/><span style="color:var(--text2);font-size:12px">${esc(d.company_name||'')}</span></td>
+        <td>${esc(d.address||'—')}</td>
+        <td>${esc(d.mobile_number||'—')}</td>
+        <td>${mailHtml}</td>
+        <td>${esc(d.core_service||'—')}</td>
+        <td>${esc(d.target_customer||'—')}</td>
+        <td>${esc(d.probable_pain_point||'—')}</td>
+      </tr>`;
+    }).join('');
+    container.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Company</th><th>Address</th><th>Phone</th><th>Emails</th><th>Core Service</th><th>Target Customer</th><th>Pain Point</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('urlInput').addEventListener('keydown', e => { if(e.key==='Enter') runEnrich(); });
+    loadResults();
+  });
+</script>
+</body>
+</html>
